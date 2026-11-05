@@ -133,12 +133,12 @@ Terraform uses reusable modules for project APIs, IAM/service identities, networ
 
 The remote-state bucket is bootstrapped separately, versioned, and access-restricted; see [Terraform setup and deployment steps](../infrastructure/terraform/README.md) for local-state migration and isolated backend prefixes. Terraform plans are reviewed before apply. GitHub Actions uses Workload Identity Federation and short-lived credentials; service-account JSON keys are prohibited. The deploy workflow builds and scans immutable images, deploys to Cloud Run, updates Dataflow artifacts, runs smoke checks, and retains the prior revision for rollback. Costly production resources are documented but not continuously provisioned by default. The current provider is pinned to Google provider `8.10.0` based on official Registry release metadata checked on 2026-11-05; the configurations were validated with Terraform `1.17.1`.
 
-Planned runtime baseline: Python 3.12 for API and Beam; Node.js 22 LTS for the frontend; Terraform 1.x with provider versions pinned in the lockfile. Exact FastAPI, Pydantic, SQLAlchemy, Beam, Google Cloud, React, Vite, and provider versions will be selected together and locked when their implementation milestones begin. Compatibility with managed Dataflow runtimes and current GCP APIs must be checked before pinning; no dependency compatibility is claimed by this documentation-only milestone.
+Runtime baseline: Python 3.12+ for the API, Python 3.12 for the planned Beam/Dataflow implementation, and Node.js 22 LTS for the planned frontend. API direct dependencies are pinned in `pyproject.toml` and all resolved Python dependencies are locked in `uv.lock`. The API tests currently run on Python 3.15; Python 3.12 runtime execution and managed Dataflow compatibility remain to be verified. Terraform provider versions are pinned in their lockfiles.
 
 ## 8. Security Architecture
 
 - Separate service accounts and IAM roles for API ingestion, outbox publication, Dataflow, investigation, and recovery.
-- Authenticate sources at the API boundary, validate authorization and role bindings for operator actions, and rate-limit ingestion by source.
+- Authenticate sources at the API boundary, validate authorization and role bindings for operator actions, and enforce shared source-scoped rate limits in PostgreSQL (SQLite locally).
 - Store secrets only in Secret Manager; use TLS for service traffic and platform-managed encryption at rest. Apply CMEK only when a defined compliance need justifies its operational cost.
 - Snowflake provider keypair credentials are injected through `SNOWFLAKE_PRIVATE_KEY` and other Snowflake environment variables; never place key material in `.tfvars`, provider HCL, CI logs, or Terraform plans. GCS and Pub/Sub grants target Snowflake's distinct integration service accounts.
 - Keep Cloud SQL private where practical; restrict ingress and egress by service identity/network policy. Do not expose database, Pub/Sub, or raw BigQuery access to the browser.
@@ -186,7 +186,7 @@ Modules must expose only necessary outputs and avoid embedding secret values in 
 | --- | --- | --- |
 | 1. Architecture and foundation | This document, repository conventions, component boundaries, data/security/cost design | Architecture reviewed; unresolved assumptions listed; no unverified implementation claims |
 | 2. Terraform and GCP foundation | Dev/staging modules, state bootstrap, identities, Pub/Sub, storage, warehouse, database, budgets/alerts | `terraform fmt`/validate/plan and least-privilege review; cost estimate before apply |
-| 3. API and ingestion | FastAPI contracts/auth/rate limits, idempotency/outbox, Pub/Sub publisher | Unit tests and local emulator or isolated GCP integration tests |
+| 3. API and ingestion | FastAPI contracts/auth/rate limits, idempotency/outbox, Pub/Sub publisher | Implemented; 18 local SQLite/fake-publisher tests pass. Live Pub/Sub integration remains |
 | 4. Beam/Dataflow | Validation, normalization, event-time handling, quarantine, DLQ, metrics | DirectRunner tests plus Dataflow smoke and replay/dedup tests |
 | 5. BigQuery/Dataform | Bronze/Silver/Gold and incremental assertions | SQL compilation, data-quality tests, bounded backfill test |
 | 6. Investigation/recovery | Vertex AI structured investigation and approval-gated Workflows | Schema/security tests; rejected unauthorized action; bounded replay and verified success/failure cases |
@@ -195,7 +195,7 @@ Modules must expose only necessary outputs and avoid embedding secret values in 
 
 Initial implementation backlog, in dependency order:
 
-1. Establish Python/Node toolchain and dependency lockfiles against supported managed runtimes.
+1. Establish Python/Node toolchain and dependency lockfiles against supported managed runtimes. (API Python dependencies are pinned and locked; Beam/frontend remain.)
 2. Define event JSON Schemas, domain event examples, and compatibility tests.
 3. Implement API authentication, validation, source-scoped idempotency, transactional outbox, and publisher observability.
 4. Provision the least-privilege development foundation and local test substitutes.

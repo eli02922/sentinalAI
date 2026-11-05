@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudsentinel-api"
+version = "0.1.0"
+description = "CloudSentinel AI event ingestion API and outbox publisher"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.162.0",
+    "google-cloud-pubsub==2.43.0",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.8",
+    "pydantic==2.14.3",
+    "pydantic-settings==2.16.2",
+    "sqlalchemy==2.1.8",
+    "uvicorn==0.54.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx==0.28.1",
+    "pytest==9.2.0",
+    "ruff==0.17.3",
+]
+
+[project.scripts]
+cloudsentinel-publisher = "cloudsentinel_api.publisher:main"
+
+[tool.setuptools]
+package-dir = {"" = "application/api"}
+
+[tool.setuptools.packages.find]
+where = ["application/api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
