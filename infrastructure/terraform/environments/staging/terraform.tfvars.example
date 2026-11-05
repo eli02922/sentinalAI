@@ -1,0 +1,9 @@
+project_id = "replace-with-staging-project-id"
+region     = "us-central1"
+
+# Confirm these do not overlap with peered or on-premises networks.
+network_cidr = "10.40.0.0/20"
+psa_cidr     = "10.50.0.0/16"
+
+enable_cloud_sql = false
+cloud_sql_deletion_protection_enabled = true

@@ -1,0 +1,12 @@
+gcp_project_id = "replace-with-existing-gcp-project-id"
+gcp_region     = "us-central1"
+environment   = "dev"
+
+resource_prefix     = "cs-snow-dev"
+landing_bucket_name = "replace-with-globally-unique-snowflake-bucket"
+dataflow_service_account = "replace-with-dataflow-worker@project-id.iam.gserviceaccount.com"
+
+snowflake_organization_name = "replace-with-organization-name"
+snowflake_account_name     = "replace-with-account-name"
+snowflake_user              = "CLOUDSENTINEL_TERRAFORM"
+snowflake_terraform_role    = "CLOUDSENTINEL_TERRAFORM"
