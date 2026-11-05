@@ -1,0 +1,26 @@
+config {
+  type: "assertion",
+  schema: `${dataform.projectConfig.vars.environment}_assertions`
+}
+
+SELECT event_id, event_type, "payment_amount_invalid" AS violation
+FROM ${ref("silver_payments")}
+WHERE amount IS NULL OR amount < 0 OR status NOT IN ("succeeded", "failed", "pending", "refunded")
+
+UNION ALL
+
+SELECT event_id, event_type, "order_values_invalid" AS violation
+FROM ${ref("silver_orders")}
+WHERE item_count IS NULL OR item_count <= 0 OR order_total IS NULL OR order_total < 0
+
+UNION ALL
+
+SELECT event_id, event_type, "inventory_fields_missing" AS violation
+FROM ${ref("silver_inventory_changes")}
+WHERE sku IS NULL OR location_id IS NULL OR quantity_delta IS NULL
+
+UNION ALL
+
+SELECT event_id, event_type, "shipping_status_invalid" AS violation
+FROM ${ref("silver_shipping_updates")}
+WHERE status NOT IN ("label_created", "in_transit", "delivered", "exception")

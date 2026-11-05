@@ -1,0 +1,30 @@
+config {
+  type: "assertion",
+  schema: `${dataform.projectConfig.vars.environment}_assertions`
+}
+
+SELECT source, event_id
+FROM ${ref("silver_payments")}
+GROUP BY source, event_id
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+SELECT source, event_id
+FROM ${ref("silver_orders")}
+GROUP BY source, event_id
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+SELECT source, event_id
+FROM ${ref("silver_inventory_changes")}
+GROUP BY source, event_id
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+SELECT source, event_id
+FROM ${ref("silver_shipping_updates")}
+GROUP BY source, event_id
+HAVING COUNT(*) > 1

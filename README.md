@@ -4,7 +4,7 @@ CloudSentinel AI is a portfolio platform for event ingestion, streaming data qua
 
 ## Project Status
 
-Milestones 1-3 established the architecture, validated Terraform foundations, and the FastAPI ingestion/outbox service. Phase 4 now includes a Beam 2.76 streaming package with versioned schemas, validation, normalization, event-time windows, deduplication, quarantine, and dead-letter output. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no application services are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
+Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 now adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no services or warehouse workflows are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
 
 ## Runtime Baseline
 
@@ -15,7 +15,7 @@ Milestones 1-3 established the architecture, validated Terraform foundations, an
 
 ## Current Verification
 
-Terraform `fmt` and `validate` passed for the bootstrap, dev, staging, and optional Snowflake roots. The API has 18 passing unit/integration tests using SQLite and a fake publisher; the Alembic schema is at `0002_source_rate_limits`. The Dataflow schema/normalization tests pass (2); Beam DirectRunner tests are present but unrun because only Python 3.15 is installed and Beam's native dependency build failed on this machine. No live Pub/Sub, Dataflow, GCP, or Snowflake integration, plan, or apply was performed. No cloud performance, security, cost, or disaster-recovery results are claimed.
+Terraform `fmt` and `validate` passed for the bootstrap, dev, staging, and optional Snowflake roots. The API has 18 passing unit/integration tests using SQLite and a fake publisher; the Alembic schema is at `0002_source_rate_limits`. Two pipeline schema tests pass; Beam DirectRunner tests remain unrun because only Python 3.15 is installed and Beam's native dependency build failed here. Dataform compiles 13 actions for both dev and staging; BigQuery assertions, unit-test execution, and SQL runs have not been performed. No live Pub/Sub, Dataflow, GCP, or Snowflake integration, plan, or apply was performed. No cloud performance, security, cost, or disaster-recovery results are claimed.
 
 ## Local API
 
@@ -63,3 +63,16 @@ uv run --project data-pipeline python -m cloudsentinel_pipeline.pipeline `
 ```
 
 The DirectRunner tests do not need GCP credentials. A Dataflow smoke test still requires an authorized project and has not been run from this workspace.
+
+## BigQuery and Dataform
+
+The Dataform project is in `data-pipeline/dataform`. Replace `defaultProject` in `workflow_settings.yaml` with the target GCP project ID and keep `defaultLocation` aligned with the Terraform BigQuery datasets. Compile locally without accessing BigQuery:
+
+```powershell
+cd data-pipeline/dataform
+npm.cmd install
+npm.cmd run compile
+npm.cmd run compile -- --vars=environment=staging,incrementalLookbackDays=14
+```
+
+The workflow declares `${environment}_bronze.raw_events`, builds deduplicated incremental Silver domain tables, and materializes Gold revenue, payment success, inventory adjustment, and shipment-status aggregates. The default 14-day incremental lookback covers the Beam 24-hour lateness horizon; older replay/backfills require increasing `incrementalLookbackDays` or a reviewed full refresh. Manual assertions follow the selected environment. Compilation validates the Dataform graph only; running assertions or models requires the Dataform service account and BigQuery permissions.

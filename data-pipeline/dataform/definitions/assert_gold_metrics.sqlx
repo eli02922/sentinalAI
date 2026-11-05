@@ -1,0 +1,26 @@
+config {
+  type: "assertion",
+  schema: `${dataform.projectConfig.vars.environment}_assertions`
+}
+
+SELECT CAST(event_date AS STRING) AS record_key, "daily_revenue_invalid" AS violation
+FROM ${ref("gold_daily_revenue")}
+WHERE gross_revenue IS NULL OR gross_revenue < 0 OR successful_transactions < 0
+
+UNION ALL
+
+SELECT CAST(event_date AS STRING), "payment_success_rate_invalid"
+FROM ${ref("gold_payment_success_daily")}
+WHERE success_rate IS NULL OR success_rate < 0 OR success_rate > 1
+
+UNION ALL
+
+SELECT CONCAT(CAST(event_date AS STRING), ":", sku, ":", location_id), "inventory_adjustment_invalid"
+FROM ${ref("gold_inventory_adjustment_daily")}
+WHERE sku IS NULL OR location_id IS NULL OR net_quantity_delta IS NULL
+
+UNION ALL
+
+SELECT CONCAT(CAST(event_date AS STRING), ":", carrier, ":", status), "shipment_count_invalid"
+FROM ${ref("gold_shipping_status_daily")}
+WHERE carrier IS NULL OR status IS NULL OR shipment_count < 0

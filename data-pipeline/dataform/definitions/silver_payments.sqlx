@@ -1,0 +1,14 @@
+config {
+  type: "incremental",
+  schema: `${dataform.projectConfig.vars.environment}_silver`,
+  uniqueKey: ["source", "event_id"],
+  bigquery: {
+    partitionBy: "DATE(received_at)",
+    clusterBy: ["source", "event_type"],
+    updatePartitionFilter: `received_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)`
+  }
+}
+
+SELECT *
+FROM ${ref("silver_payments_input")}
+${when(incremental(), `WHERE received_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)`)}

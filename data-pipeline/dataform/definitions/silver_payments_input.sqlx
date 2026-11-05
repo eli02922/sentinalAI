@@ -1,0 +1,22 @@
+config {
+  type: "view",
+  schema: `${dataform.projectConfig.vars.environment}_silver`
+}
+
+SELECT
+  event_id,
+  event_type,
+  schema_version,
+  source,
+  occurred_at,
+  received_at,
+  correlation_id,
+  idempotency_key,
+  JSON_VALUE(normalized, '$.transaction_id') AS transaction_id,
+  JSON_VALUE(normalized, '$.order_id') AS order_id,
+  SAFE_CAST(JSON_VALUE(normalized, '$.amount') AS NUMERIC) AS amount,
+  JSON_VALUE(normalized, '$.currency') AS currency,
+  JSON_VALUE(normalized, '$.status') AS status
+FROM ${ref("raw_events")}
+WHERE event_type = 'payment.transaction.created'
+QUALIFY ROW_NUMBER() OVER (PARTITION BY source, event_id ORDER BY received_at DESC) = 1

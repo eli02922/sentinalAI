@@ -1,0 +1,13 @@
+config {
+  type: "assertion",
+  schema: `${dataform.projectConfig.vars.environment}_assertions`
+}
+
+SELECT event_id, event_type, schema_version
+FROM ${ref("raw_events")}
+WHERE event_id IS NULL
+  OR event_type IS NULL
+  OR schema_version != 1
+  OR received_at IS NULL
+  OR occurred_at IS NULL
+  OR source IS NULL

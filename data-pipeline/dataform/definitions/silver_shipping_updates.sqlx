@@ -1,0 +1,28 @@
+config {
+  type: "incremental",
+  schema: `${dataform.projectConfig.vars.environment}_silver`,
+  uniqueKey: ["source", "event_id"],
+  bigquery: {
+    partitionBy: "DATE(received_at)",
+    clusterBy: ["source", "event_type"],
+    updatePartitionFilter: `received_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)`
+  }
+}
+
+SELECT
+  event_id,
+  event_type,
+  schema_version,
+  source,
+  occurred_at,
+  received_at,
+  correlation_id,
+  idempotency_key,
+  JSON_VALUE(normalized, '$.shipment_id') AS shipment_id,
+  JSON_VALUE(normalized, '$.order_id') AS order_id,
+  JSON_VALUE(normalized, '$.carrier') AS carrier,
+  JSON_VALUE(normalized, '$.status') AS status
+FROM ${ref("raw_events")}
+WHERE event_type = 'shipping.shipment.updated'
+${when(incremental(), `AND received_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)`)}
+QUALIFY ROW_NUMBER() OVER (PARTITION BY source, event_id ORDER BY received_at DESC) = 1

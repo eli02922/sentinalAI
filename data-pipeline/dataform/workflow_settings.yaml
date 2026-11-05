@@ -1,0 +1,7 @@
+defaultProject: replace-with-gcp-project-id
+defaultLocation: us-central1
+defaultDataset: dev_silver
+defaultAssertionDataset: dev_assertions
+vars:
+  environment: dev
+  incrementalLookbackDays: "14"

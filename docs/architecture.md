@@ -117,11 +117,11 @@ Initial tables are `data_sources`, `pipeline_configs`, `incidents`, `recovery_ex
 
 | Layer | Initial shape | Retention and access intent |
 | --- | --- | --- |
-| Bronze | `raw_events`: envelope fields, payload JSON, source metadata, ingestion timestamp, schema version, and validation status | Partition by ingestion date; cluster by event type/source; restricted raw access |
-| Silver | Typed per-domain tables such as `orders`, `payments`, `inventory_changes`, and `shipping_updates`; include stable event ID and processing metadata | Partition by business/ingestion date as query patterns warrant; cluster by business IDs; deduplicated incremental merge |
-| Gold | Daily revenue, payment success, inventory discrepancy, shipping performance, and pipeline health aggregates | Small, documented business metrics; aggregate access for dashboard users |
+| Bronze | `raw_events`: event envelope fields, `payload` and `normalized` JSON, source metadata, and receipt/event timestamps written by Beam | Partition by `received_at`; cluster by event type/source; restricted raw access |
+| Silver | Incremental `payments`, `orders`, `inventory_changes`, and `shipping_updates` with typed business fields and stable `(source, event_id)` keys | Partition by receipt date; 14-day merge lookback and source/event deduplication |
+| Gold | Incremental daily revenue, payment success rate, inventory adjustments, and shipment-status aggregates | Partition by event date; aggregate access for dashboard users |
 
-Dataform assertions cover required fields, unique event IDs/business IDs where semantics permit, valid timestamps, non-negative transaction amounts, allowed status values, and reference integrity. Late events update Silver and affected Gold windows through bounded incremental lookback and scheduled backfill procedures. The precise partition keys, cluster keys, and lookback horizons are validated against representative queries and replay tests before production use.
+Dataform declares the Beam-written Bronze table, casts JSON fields into typed Silver tables, and builds Gold business summaries. Environment-scoped assertions cover Bronze envelope columns, Silver key uniqueness and domain constraints, and Gold aggregate validity. Incremental source and target filters use a 14-day lookback, which exceeds the Beam 24-hour lateness horizon. Replays older than that require a larger lookback or a reviewed full refresh. Dataform compilation is verified locally; assertions and model queries still need execution against a provisioned BigQuery project.
 
 ## 6. AI Investigation and Recovery Safety
 
@@ -190,7 +190,7 @@ Modules must expose only necessary outputs and avoid embedding secret values in 
 | 2. Terraform and GCP foundation | Dev/staging modules, state bootstrap, identities, Pub/Sub, storage, warehouse, database, budgets/alerts | `terraform fmt`/validate/plan and least-privilege review; cost estimate before apply |
 | 3. API and ingestion | FastAPI contracts/auth/rate limits, idempotency/outbox, Pub/Sub publisher | Implemented; 18 local SQLite/fake-publisher tests pass. Live Pub/Sub integration remains |
 | 4. Beam/Dataflow | Validation, normalization, event-time handling, quarantine, DLQ, metrics | Beam 2.76 package and DirectRunner tests added; schema tests pass. DirectRunner/Dataflow smoke and replay verification remain |
-| 5. BigQuery/Dataform | Bronze/Silver/Gold and incremental assertions | SQL compilation, data-quality tests, bounded backfill test |
+| 5. BigQuery/Dataform | Bronze declaration, typed Silver, Gold aggregates, incremental assertions | Implemented; 13 actions compile for dev and staging. BigQuery assertions, runtime queries, and bounded backfill remain |
 | 6. Investigation/recovery | Vertex AI structured investigation and approval-gated Workflows | Schema/security tests; rejected unauthorized action; bounded replay and verified success/failure cases |
 | 7. Dashboard/security/monitoring | Backend-backed operational views, roles, SLOs, alerting | Frontend tests, API integration, responsive browser verification, alert exercise |
 | 8. CI/CD and operational proof | WIF pipelines, load/failure tests, DR/cost docs, demo | CI gates, recorded load/failure/restore results, reproducible demonstration |
@@ -202,7 +202,7 @@ Initial implementation backlog, in dependency order:
 3. Implement API authentication, validation, source-scoped idempotency, transactional outbox, and publisher observability.
 4. Provision the least-privilege development foundation and local test substitutes.
 5. Add Beam transforms and contract-driven validation before enabling managed streaming jobs. (Implementation is present; DirectRunner/replay smoke remains.)
-6. Add warehouse DDL/Dataform assertions, then the operational incident and recovery APIs.
+6. Execute BigQuery/Dataform assertions and a bounded backfill against a provisioned dev project, then build the operational incident and recovery APIs.
 7. Integrate AI only after evidence redaction, response schema, and authorization tests exist.
 8. Build the dashboard from API contracts, then add deployment, load, cost, and disaster-recovery evidence.
 

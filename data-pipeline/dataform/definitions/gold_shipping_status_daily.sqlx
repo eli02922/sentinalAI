@@ -1,0 +1,19 @@
+config {
+  type: "incremental",
+  schema: `${dataform.projectConfig.vars.environment}_gold`,
+  uniqueKey: ["event_date", "carrier", "status"],
+  bigquery: {
+    partitionBy: "event_date",
+    clusterBy: ["carrier", "status"],
+    updatePartitionFilter: `event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)`
+  }
+}
+
+SELECT
+  DATE(occurred_at) AS event_date,
+  carrier,
+  status,
+  COUNT(*) AS shipment_count
+FROM ${ref("silver_shipping_updates")}
+WHERE received_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${dataform.projectConfig.vars.incrementalLookbackDays} DAY)
+GROUP BY event_date, carrier, status
