@@ -1,0 +1,1 @@
+"""CloudSentinel Beam streaming pipeline."""

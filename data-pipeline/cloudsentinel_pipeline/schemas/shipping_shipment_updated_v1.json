@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudsentinel.example/schemas/shipping-shipment-updated-v1.json",
+  "title": "Shipment Updated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shipment_id", "order_id", "carrier", "status"],
+  "properties": {
+    "shipment_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "order_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "carrier": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "status": { "enum": ["label_created", "in_transit", "delivered", "exception"] }
+  }
+}

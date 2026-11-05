@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudsentinel.example/schemas/inventory-stock-adjusted-v1.json",
+  "title": "Inventory Stock Adjusted v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sku", "location_id", "quantity_delta", "reason"],
+  "properties": {
+    "sku": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "location_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "quantity_delta": { "type": "integer" },
+    "reason": { "enum": ["receipt", "shipment", "count_correction", "return"] }
+  }
+}

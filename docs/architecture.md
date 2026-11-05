@@ -58,6 +58,8 @@ The HTTP ingestion contract uses a transactional outbox: the API acknowledges an
 
 Pub/Sub and Dataflow are treated as at-least-once systems. A Pub/Sub subscription dead-letter policy handles delivery failures; it is not the malformed-record path. Beam validation failures are explicitly written to quarantine and the dead-letter topic with a reason code and event reference. Dataflow retries and duplicate delivery are bounded, observable, and safe to replay. Silver transformations deduplicate by stable `event_id` and apply business-key checks; Bronze remains an auditable raw record of accepted input.
 
+The initial Beam package targets SDK 2.76 and validates the v1 envelope plus registered order, payment, inventory, and shipping payload schemas. Valid events use 60-second event-time windows, a 24-hour allowed-lateness horizon, and `(source, event_id)` deduplication within each window. Events older than the horizon are written to quarantine and the dead-letter topic for controlled backfill. Bronze writes partition on `received_at` and cluster on `event_type` and `source`.
+
 The optional Snowflake path is isolated from the core event topics: Dataflow writes normalized JSON files under `events/` in its dedicated landing bucket, GCS emits only `OBJECT_FINALIZE` notifications to a Snowflake-only pull subscription, and Snowpipe loads each file into a `VARIANT` landing table. The Pub/Sub subscription is never shared with another consumer. Storage and notification integrations use different Snowflake-generated service accounts with separate least-privilege GCP grants. BigQuery remains canonical; Snowflake ingestion status and reconciliation are a later application milestone.
 
 ## 4. GCP Service Mapping
@@ -133,7 +135,7 @@ Terraform uses reusable modules for project APIs, IAM/service identities, networ
 
 The remote-state bucket is bootstrapped separately, versioned, and access-restricted; see [Terraform setup and deployment steps](../infrastructure/terraform/README.md) for local-state migration and isolated backend prefixes. Terraform plans are reviewed before apply. GitHub Actions uses Workload Identity Federation and short-lived credentials; service-account JSON keys are prohibited. The deploy workflow builds and scans immutable images, deploys to Cloud Run, updates Dataflow artifacts, runs smoke checks, and retains the prior revision for rollback. Costly production resources are documented but not continuously provisioned by default. The current provider is pinned to Google provider `8.10.0` based on official Registry release metadata checked on 2026-11-05; the configurations were validated with Terraform `1.17.1`.
 
-Runtime baseline: Python 3.12+ for the API, Python 3.12 for the planned Beam/Dataflow implementation, and Node.js 22 LTS for the planned frontend. API direct dependencies are pinned in `pyproject.toml` and all resolved Python dependencies are locked in `uv.lock`. The API tests currently run on Python 3.15; Python 3.12 runtime execution and managed Dataflow compatibility remain to be verified. Terraform provider versions are pinned in their lockfiles.
+Runtime baseline: Python 3.12+ for the API, Python 3.12-3.14 for the Beam 2.76/Dataflow worker, and Node.js 22 LTS for the planned frontend. API dependencies are pinned in the root `pyproject.toml`/`uv.lock`; worker dependencies are pinned in `data-pipeline/pyproject.toml`/`data-pipeline/uv.lock`. The API tests run on Python 3.15. This workspace has no Python 3.12-3.14 runtime, so Beam DirectRunner execution and Dataflow compatibility have not been verified here. Terraform provider versions are pinned in their lockfiles.
 
 ## 8. Security Architecture
 
@@ -187,7 +189,7 @@ Modules must expose only necessary outputs and avoid embedding secret values in 
 | 1. Architecture and foundation | This document, repository conventions, component boundaries, data/security/cost design | Architecture reviewed; unresolved assumptions listed; no unverified implementation claims |
 | 2. Terraform and GCP foundation | Dev/staging modules, state bootstrap, identities, Pub/Sub, storage, warehouse, database, budgets/alerts | `terraform fmt`/validate/plan and least-privilege review; cost estimate before apply |
 | 3. API and ingestion | FastAPI contracts/auth/rate limits, idempotency/outbox, Pub/Sub publisher | Implemented; 18 local SQLite/fake-publisher tests pass. Live Pub/Sub integration remains |
-| 4. Beam/Dataflow | Validation, normalization, event-time handling, quarantine, DLQ, metrics | DirectRunner tests plus Dataflow smoke and replay/dedup tests |
+| 4. Beam/Dataflow | Validation, normalization, event-time handling, quarantine, DLQ, metrics | Beam 2.76 package and DirectRunner tests added; schema tests pass. DirectRunner/Dataflow smoke and replay verification remain |
 | 5. BigQuery/Dataform | Bronze/Silver/Gold and incremental assertions | SQL compilation, data-quality tests, bounded backfill test |
 | 6. Investigation/recovery | Vertex AI structured investigation and approval-gated Workflows | Schema/security tests; rejected unauthorized action; bounded replay and verified success/failure cases |
 | 7. Dashboard/security/monitoring | Backend-backed operational views, roles, SLOs, alerting | Frontend tests, API integration, responsive browser verification, alert exercise |
@@ -199,7 +201,7 @@ Initial implementation backlog, in dependency order:
 2. Define event JSON Schemas, domain event examples, and compatibility tests.
 3. Implement API authentication, validation, source-scoped idempotency, transactional outbox, and publisher observability.
 4. Provision the least-privilege development foundation and local test substitutes.
-5. Add Beam transforms and contract-driven validation before enabling managed streaming jobs.
+5. Add Beam transforms and contract-driven validation before enabling managed streaming jobs. (Implementation is present; DirectRunner/replay smoke remains.)
 6. Add warehouse DDL/Dataform assertions, then the operational incident and recovery APIs.
 7. Integrate AI only after evidence redaction, response schema, and authorization tests exist.
 8. Build the dashboard from API contracts, then add deployment, load, cost, and disaster-recovery evidence.
