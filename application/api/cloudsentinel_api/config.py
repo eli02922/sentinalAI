@@ -8,6 +8,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./cloudsentinel.db"
     source_api_keys: dict[str, SecretStr] = Field(default_factory=dict)
+    operator_api_keys: dict[str, SecretStr] = Field(default_factory=dict)
+    operator_roles: dict[str, list[str]] = Field(default_factory=dict)
     ingestion_rate_limit_per_window: int = Field(default=1000, ge=1)
     rate_limit_window_seconds: int = Field(default=60, ge=1)
     pubsub_project_id: str | None = None

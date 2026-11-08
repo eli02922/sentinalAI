@@ -4,18 +4,18 @@ CloudSentinel AI is a portfolio platform for event ingestion, streaming data qua
 
 ## Project Status
 
-Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 now adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no services or warehouse workflows are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
+Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. Phase 6 now has local incident, structured-investigation, and approval-gated recovery APIs with operator roles, bounded allowlisted actions, redacted evidence, and audit records. Vertex AI and Cloud Workflows adapters and managed execution are not configured. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no services or warehouse workflows are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
 
 ## Runtime Baseline
 
-- Python 3.12+ is the API baseline; API dependencies are pinned in `pyproject.toml` and resolved in `uv.lock`. Beam 2.76 is pinned in the separate `data-pipeline` project, which requires Python 3.12-3.14 to match Google's documented Dataflow runtime matrix. The workspace only has Python 3.15, so the DirectRunner suite has not been executed here.
+- Python 3.12+ is the API baseline; API dependencies are pinned in `pyproject.toml` and resolved in `uv.lock`. Beam 2.76 is pinned in the separate `data-pipeline` project, which requires Python 3.12-3.14 to match Google's documented Dataflow runtime matrix. Python 3.14 is available in this workspace; the Beam project dependencies are not installed and its DirectRunner suite has not been executed here.
 - Node.js 22 LTS is the planned frontend baseline. The local Node.js 24 installation has not been validated against the eventual frontend dependency lockfile.
 - Terraform and GCP CLI are needed for infrastructure deployment. Terraform is not installed system-wide in the inspected development environment; the first Terraform roots were validated with a temporary portable CLI.
 - Local development is intended to avoid always-on paid GCP services. Emulator and container-based workflows will be selected and tested in the milestones that implement them.
 
 ## Current Verification
 
-Terraform `fmt` and `validate` passed for the bootstrap, dev, staging, and optional Snowflake roots. The API has 18 passing unit/integration tests using SQLite and a fake publisher; the Alembic schema is at `0002_source_rate_limits`. Two pipeline schema tests pass; Beam DirectRunner tests remain unrun because only Python 3.15 is installed and Beam's native dependency build failed here. Dataform compiles 13 actions for both dev and staging; BigQuery assertions, unit-test execution, and SQL runs have not been performed. No live Pub/Sub, Dataflow, GCP, or Snowflake integration, plan, or apply was performed. No cloud performance, security, cost, or disaster-recovery results are claimed.
+Terraform `fmt` and `validate` passed for the bootstrap, dev, staging, and optional Snowflake roots. The API has 21 passing tests using SQLite and a fake publisher, and Alembic migration `0003_incident_recovery` applies to a fresh SQLite database. Beam DirectRunner tests remain unrun because its project dependencies are not installed in this workspace. Dataform compiles 13 actions for both dev and staging; BigQuery assertions, unit-test execution, and SQL runs have not been performed. No live Pub/Sub, Dataflow, GCP, or Snowflake integration, plan, or apply was performed. No cloud performance, security, cost, or disaster-recovery results are claimed.
 
 ## Local API
 
@@ -27,6 +27,8 @@ py -3.12 -m venv .venv
 uv sync --extra dev
 $env:CLOUDSENTINEL_DATABASE_URL = "sqlite:///./cloudsentinel.db"
 $env:CLOUDSENTINEL_SOURCE_API_KEYS = '{"payments-gateway-a":"replace-with-a-local-secret"}'
+$env:CLOUDSENTINEL_OPERATOR_API_KEYS = '{"incident-bot":"local-incident-secret","investigator":"local-investigator-secret","requester":"local-requester-secret","approver":"local-approver-secret"}'
+$env:CLOUDSENTINEL_OPERATOR_ROLES = '{"incident-bot":["incident-manager"],"investigator":["investigator"],"requester":["incident-manager"],"approver":["recovery-approver"]}'
 uv run alembic upgrade head
 uv run uvicorn cloudsentinel_api.main:app --reload
 ```
@@ -34,6 +36,8 @@ uv run uvicorn cloudsentinel_api.main:app --reload
 Submit version 1 event envelopes to `POST /v1/events` with `X-Source-Id` and `X-API-Key` headers. The source must match the authenticated source. The API responds only after the idempotency record and outbox event commit together. Identical retries return `duplicate: true`; key reuse with a different body or event ID returns `409`. Per-source limits default to 1,000 requests per 60 seconds and can be changed with `CLOUDSENTINEL_INGESTION_RATE_LIMIT_PER_WINDOW` and `CLOUDSENTINEL_RATE_LIMIT_WINDOW_SECONDS`.
 
 The publisher is a separate process. Set `CLOUDSENTINEL_PUBSUB_PROJECT_ID`, configure Google Application Default Credentials, and run `uv run cloudsentinel-publisher`. For production, inject source keys and database credentials through Secret Manager rather than shell configuration. Local tests do not contact GCP: run `uv run pytest`.
+
+Operator keys and role mappings above are local development credentials only. Do not deploy static operator API keys as production user authentication; production must use an approved identity provider and authorization integration. Incidents are created by an `incident-manager`, investigation reports by an `investigator`, and recovery decisions by a separate `recovery-approver`.
 
 ## Dataflow Pipeline
 
