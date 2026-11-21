@@ -2,6 +2,23 @@
 
 This document records planned exercises and the evidence required before claims of production readiness. No cloud result is claimed until a run is completed against an authorized project.
 
+## Recorded dev infrastructure evidence
+
+On 2026-11-21, the GCP dev foundation was applied to project `gen-lang-client-0457232667` in `us-central1`:
+
+- Terraform bootstrap created the versioned, public-access-prevented state bucket `gen-lang-client-0457232667-cloudsentinel-tfstate` with one user object-administrator grant.
+- The dev plan created 64 resources and 0 resources changed or were destroyed.
+- A subsequent Terraform refresh reported no infrastructure drift.
+- Live smoke checks confirmed:
+  - Three BigQuery datasets: `dev_bronze`, `dev_silver`, and `dev_gold`
+  - The `cloudsentinel-dev` Artifact Registry Docker repository
+  - Pub/Sub publish to `cs-dev-pipeline-monitoring-events`
+  - GCS write/list/delete for a temporary quarantine-prefix object
+- No Cloud Run service or Dataflow job was deployed by this infrastructure-only phase.
+- Cloud SQL remains disabled.
+
+This evidence is limited to foundation provisioning and basic service reachability. It does not establish API availability, streaming processing, end-to-end event delivery, disaster recovery, or workload performance.
+
 ## CI gates
 
 Pull requests and pushes to `main` run API lint and tests, dashboard unit tests, and Terraform formatting checks. The deployment workflow is manual, uses GitHub Actions Workload Identity Federation, publishes an immutable SHA-tagged image, and deploys a no-CPU-throttling Cloud Run revision with scale-to-zero behavior.

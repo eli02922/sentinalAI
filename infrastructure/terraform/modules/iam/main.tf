@@ -12,7 +12,7 @@ resource "google_service_account" "workload" {
   for_each = local.service_accounts
 
   project      = var.project_id
-  account_id   = "${var.name_prefix}-${each.key}"
+  account_id   = replace("${var.name_prefix}-${each.key}", "_", "-")
   display_name = "CloudSentinel ${each.key}"
   description  = each.value
 }
