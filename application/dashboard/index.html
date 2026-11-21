@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CloudSentinel Operations</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">CloudSentinel AI</p>
+          <h1>Operations dashboard</h1>
+        </div>
+        <p id="status" role="status">Enter operator credentials to load live data.</p>
+      </header>
+
+      <section class="controls" aria-label="API connection">
+        <label>API URL<input id="api-url" value="http://127.0.0.1:8000"></label>
+        <label>Operator ID<input id="operator-id" value="investigator"></label>
+        <label>Operator key<input id="operator-key" type="password"></label>
+        <button id="load" type="button">Load operations</button>
+      </section>
+
+      <section id="summary-cards" class="cards" aria-label="Operations summary"></section>
+      <section>
+        <h2>Recent incidents</h2>
+        <div id="incident-list" class="incident-list"></div>
+      </section>
+    </main>
+    <script type="module" src="/dashboard.js"></script>
+  </body>
+</html>

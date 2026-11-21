@@ -70,9 +70,13 @@ def create_investigation(client: TestClient, incident_id: str) -> dict[str, obje
     return response.json()
 
 
-def create_recovery_request(client: TestClient) -> dict[str, object]:
-    incident = create_incident(client)
-    investigation = create_investigation(client, incident["id"])
+def create_recovery_request(
+    client: TestClient,
+    incident: dict[str, object] | None = None,
+    investigation: dict[str, object] | None = None,
+) -> dict[str, object]:
+    incident = incident or create_incident(client)
+    investigation = investigation or create_investigation(client, incident["id"])
     response = client.post(
         f"/v1/incidents/{incident['id']}/recovery-requests",
         headers=headers("requester"),
@@ -150,3 +154,34 @@ def test_recovery_actions_and_bounds_are_validated() -> None:
 
     assert invalid.status_code == 422
     assert session.scalar(select(func.count()).select_from(RecoveryExecution)) == 0
+
+
+def test_operations_dashboard_reads_are_authenticated_and_include_related_records() -> None:
+    client, _ = create_client()
+
+    incident = create_incident(client)
+    investigation = create_investigation(client, incident["id"])
+    recovery = create_recovery_request(client, incident, investigation)
+
+    missing_auth = client.get("/v1/incidents")
+    listed = client.get("/v1/incidents", headers=headers("investigator"))
+    detail = client.get(f"/v1/incidents/{incident['id']}", headers=headers("approver"))
+    summary = client.get("/v1/operations/summary", headers=headers("requester"))
+    audit = client.get(
+        "/v1/audit-records",
+        headers=headers("investigator"),
+        params={"target_id": incident["id"]},
+    )
+
+    assert missing_auth.status_code == 401
+    assert listed.status_code == 200
+    assert listed.json()[0]["id"] == incident["id"]
+    assert detail.status_code == 200
+    assert detail.json()["investigations"][0]["id"] == investigation["id"]
+    assert detail.json()["recovery_executions"][0]["id"] == recovery["id"]
+    assert summary.status_code == 200
+    assert summary.json()["incidents"]["investigating"] == 1
+    assert summary.json()["investigations"] == 1
+    assert summary.json()["recovery_executions"]["pending_approval"] == 1
+    assert audit.status_code == 200
+    assert audit.json()

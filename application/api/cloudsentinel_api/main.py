@@ -1,10 +1,11 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, status
-from sqlalchemy import Engine, update
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session
 
-from cloudsentinel_api.auth import authenticate_source, require_operator_role
+from cloudsentinel_api.auth import authenticate_operator, authenticate_source, require_operator_role
 from cloudsentinel_api.config import Settings, get_settings
 from cloudsentinel_api.database import (
     check_database,
@@ -23,11 +24,14 @@ from cloudsentinel_api.models import (
 from cloudsentinel_api.rate_limit import RateLimitExceeded, enforce_source_rate_limit
 from cloudsentinel_api.schemas import (
     AcceptedEvent,
+    AuditView,
     EventEnvelope,
     IncidentCreate,
+    IncidentDetail,
     IncidentView,
     InvestigationResult,
     InvestigationView,
+    OperationsSummary,
     RecoveryDecision,
     RecoveryRequest,
     RecoveryView,
@@ -64,6 +68,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.state.settings = settings or Settings()
     app.state.engine = engine or create_database_engine(app.state.settings.database_url)
     app.state.session_factory = create_session_factory(app.state.engine)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://127.0.0.1:4173",
+            "http://localhost:4173",
+        ],
+        allow_methods=["GET", "POST"],
+        allow_headers=["X-Operator-Id", "X-Operator-Key"],
+    )
 
     @app.get("/healthz", include_in_schema=False)
     def healthcheck() -> dict[str, str]:
@@ -99,6 +112,105 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         session.commit()
         session.refresh(record)
         return record
+
+    @app.get("/v1/incidents", response_model=list[IncidentView])
+    def list_incidents(
+        operator_id: Annotated[str, Depends(authenticate_operator)],
+        session: Annotated[Session, Depends(get_db)],
+        status_filter: str | None = None,
+        severity: str | None = None,
+        limit: int = 100,
+    ) -> list[Incident]:
+        limit = min(max(limit, 1), 500)
+        query = select(Incident).order_by(Incident.created_at.desc())
+        if status_filter is not None:
+            query = query.where(Incident.status == status_filter)
+        if severity is not None:
+            query = query.where(Incident.severity == severity)
+        return list(session.scalars(query.limit(limit)))
+
+    @app.get("/v1/incidents/{incident_id}", response_model=IncidentDetail)
+    def get_incident(
+        incident_id: str,
+        operator_id: Annotated[str, Depends(authenticate_operator)],
+        session: Annotated[Session, Depends(get_db)],
+    ) -> dict[str, object]:
+        incident = session.get(Incident, incident_id)
+        if incident is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident not found")
+        investigations = list(
+            session.scalars(
+                select(InvestigationReport)
+                .where(InvestigationReport.incident_id == incident_id)
+                .order_by(InvestigationReport.created_at.desc())
+            )
+        )
+        recovery_executions = list(
+            session.scalars(
+                select(RecoveryExecution)
+                .where(RecoveryExecution.incident_id == incident_id)
+                .order_by(RecoveryExecution.created_at.desc())
+            )
+        )
+        return {
+            **{
+                column.name: getattr(incident, column.name)
+                for column in Incident.__table__.columns
+            },
+            "investigations": investigations,
+            "recovery_executions": recovery_executions,
+        }
+
+    @app.get("/v1/audit-records", response_model=list[AuditView])
+    def list_audit_records(
+        operator_id: Annotated[str, Depends(authenticate_operator)],
+        session: Annotated[Session, Depends(get_db)],
+        target_id: str | None = None,
+        limit: int = 100,
+    ) -> list[AuditRecord]:
+        limit = min(max(limit, 1), 500)
+        query = select(AuditRecord).order_by(AuditRecord.created_at.desc())
+        if target_id is not None:
+            query = query.where(AuditRecord.target_id == target_id)
+        return list(session.scalars(query.limit(limit)))
+
+    @app.get("/v1/operations/summary", response_model=OperationsSummary)
+    def operations_summary(
+        operator_id: Annotated[str, Depends(authenticate_operator)],
+        session: Annotated[Session, Depends(get_db)],
+    ) -> OperationsSummary:
+        incident_statuses = {
+            status_name: session.scalar(
+                select(func.count()).select_from(Incident).where(Incident.status == status_name)
+            )
+            or 0
+            for status_name in ("open", "investigating", "resolved")
+        }
+        recovery_statuses = {
+            status_name: session.scalar(
+                select(func.count())
+                .select_from(RecoveryExecution)
+                .where(RecoveryExecution.status == status_name)
+            )
+            or 0
+            for status_name in (
+                "pending_approval",
+                "approved",
+                "rejected",
+                "completed",
+                "failed",
+            )
+        }
+        investigation_count = session.scalar(
+            select(func.count()).select_from(InvestigationReport)
+        ) or 0
+        audit_count = session.scalar(select(func.count()).select_from(AuditRecord)) or 0
+        return OperationsSummary(
+            incidents=incident_statuses,
+            investigations=investigation_count,
+            recovery_executions=recovery_statuses,
+            audit_records=audit_count,
+        )
 
     @app.post(
         "/v1/incidents/{incident_id}/investigations",

@@ -1,0 +1,47 @@
+:root {
+  color: #172033;
+  background: #f4f7fb;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+h1, h2, p { margin-top: 0; }
+.eyebrow { color: #5871a8; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+#status { color: #667085; }
+.controls {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  background: white;
+  border: 1px solid #dfe5ef;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 24px 0;
+}
+label { display: grid; gap: 6px; color: #475467; font-size: 14px; font-weight: 700; }
+input, button { min-height: 42px; border-radius: 8px; border: 1px solid #ccd5e3; padding: 10px 12px; }
+button { border: 0; background: #3157a4; color: white; font-weight: 800; cursor: pointer; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
+.card, .incident { background: white; border: 1px solid #dfe5ef; border-radius: 12px; }
+.card { display: grid; gap: 8px; padding: 18px; }
+.card span { color: #667085; }
+.card strong { font-size: 28px; }
+.incident-list { display: grid; gap: 8px; }
+.incident { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; }
+.incident div { display: grid; gap: 5px; }
+.incident small { color: #667085; }
+.severity { border-radius: 999px; padding: 6px 10px; text-transform: uppercase; font-size: 12px; font-weight: 800; }
+.critical { background: #fee4e2; color: #b42318; }
+.high { background: #fff0d8; color: #b54708; }
+.medium { background: #e9efff; color: #3538cd; }
+.low { background: #e9f8ef; color: #067647; }
+
+@media (max-width: 760px) {
+  header { align-items: start; flex-direction: column; }
+  .controls { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+}

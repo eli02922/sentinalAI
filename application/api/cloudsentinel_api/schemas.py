@@ -130,3 +130,26 @@ class RecoveryView(BaseModel):
     decision_note: str | None
     created_at: datetime
     decided_at: datetime | None
+
+
+class IncidentDetail(IncidentView):
+    investigations: list[InvestigationView] = Field(default_factory=list)
+    recovery_executions: list[RecoveryView] = Field(default_factory=list)
+
+
+class AuditView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    actor_id: str
+    action: str
+    target_id: str
+    details: dict[str, Any]
+    created_at: datetime
+
+
+class OperationsSummary(BaseModel):
+    incidents: dict[str, int]
+    investigations: int
+    recovery_executions: dict[str, int]
+    audit_records: int

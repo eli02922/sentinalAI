@@ -4,7 +4,7 @@ CloudSentinel AI is a portfolio platform for event ingestion, streaming data qua
 
 ## Project Status
 
-Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. Phase 6 now has local incident, structured-investigation, and approval-gated recovery APIs with operator roles, bounded allowlisted actions, redacted evidence, and audit records. Vertex AI and Cloud Workflows adapters and managed execution are not configured. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no services or warehouse workflows are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
+Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. Phase 6 has local incident, structured-investigation, and approval-gated recovery APIs with operator roles, bounded allowlisted actions, redacted evidence, and audit records. Phase 7 adds backend operations views and a local responsive dashboard; Vertex AI and Cloud Workflows adapters and managed execution remain for a later integration milestone. BigQuery remains canonical. No GCP or Snowflake resources have been applied, and no services or warehouse workflows are deployed. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), and [Snowflake integration setup](infrastructure/terraform/snowflake/README.md).
 
 ## Runtime Baseline
 
@@ -67,6 +67,19 @@ uv run --project data-pipeline python -m cloudsentinel_pipeline.pipeline `
 ```
 
 The DirectRunner tests do not need GCP credentials. A Dataflow smoke test still requires an authorized project and has not been run from this workspace.
+
+## Operations Dashboard
+
+Start the local API and dashboard from separate terminals:
+
+```powershell
+uv run uvicorn cloudsentinel_api.main:app --reload
+cd application/dashboard
+npm.cmd start
+npm.cmd test
+```
+
+Open `http://127.0.0.1:4173`, enter an operator ID and key, then load the operations summary and recent incidents. The dashboard uses the backend `/v1/operations/summary` and `/v1/incidents` contracts and does not persist credentials. Local CORS is restricted to the dashboard's loopback origin.
 
 ## BigQuery and Dataform
 

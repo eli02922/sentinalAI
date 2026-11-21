@@ -51,3 +51,19 @@ def require_operator_role(role: str) -> Callable[..., str]:
         return operator_id
 
     return authenticate_operator
+
+
+def authenticate_operator(
+    settings: Annotated[Settings, Depends(get_settings)],
+    operator_id: Annotated[str | None, Header(alias="X-Operator-Id")] = None,
+    api_key: Annotated[str | None, Header(alias="X-Operator-Key")] = None,
+) -> str:
+    if operator_id is None or api_key is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid operator credentials")
+
+    configured_key = settings.operator_api_keys.get(operator_id)
+    if configured_key is None or not hmac.compare_digest(
+        api_key, configured_key.get_secret_value()
+    ):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid operator credentials")
+    return operator_id
