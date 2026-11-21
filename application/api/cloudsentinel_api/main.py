@@ -75,7 +75,13 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             "http://localhost:4173",
         ],
         allow_methods=["GET", "POST"],
-        allow_headers=["X-Operator-Id", "X-Operator-Key"],
+        allow_headers=[
+            "X-Operator-Id",
+            "X-Operator-Key",
+            "X-Source-Id",
+            "X-API-Key",
+            "Content-Type",
+        ],
     )
 
     @app.get("/healthz", include_in_schema=False)

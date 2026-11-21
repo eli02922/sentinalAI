@@ -23,8 +23,18 @@ h1, h2, p { margin-top: 0; }
   margin: 24px 0;
 }
 label { display: grid; gap: 6px; color: #475467; font-size: 14px; font-weight: 700; }
-input, button { min-height: 42px; border-radius: 8px; border: 1px solid #ccd5e3; padding: 10px 12px; }
+input, textarea, button { min-height: 42px; border-radius: 8px; border: 1px solid #ccd5e3; padding: 10px 12px; font: inherit; }
+textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 button { border: 0; background: #3157a4; color: white; font-weight: 800; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+.panel { background: white; border: 1px solid #dfe5ef; border-radius: 12px; padding: 20px; margin: 24px 0; }
+.panel h2 { margin-bottom: 8px; }
+.hint { color: #667085; max-width: 760px; }
+.form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+.submit-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+#ingestion-status { color: #475467; }
+details { margin-top: 18px; color: #475467; }
+details ol { padding-left: 22px; line-height: 1.6; }
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
 .card, .incident { background: white; border: 1px solid #dfe5ef; border-radius: 12px; }
 .card { display: grid; gap: 8px; padding: 18px; }
@@ -42,6 +52,6 @@ button { border: 0; background: #3157a4; color: white; font-weight: 800; cursor:
 
 @media (max-width: 760px) {
   header { align-items: start; flex-direction: column; }
-  .controls { grid-template-columns: 1fr; }
+  .controls, .form-grid { grid-template-columns: 1fr; }
   .cards { grid-template-columns: repeat(2, 1fr); }
 }

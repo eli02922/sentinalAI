@@ -45,6 +45,23 @@ def request_headers() -> dict[str, str]:
     return {"X-Source-Id": SOURCE_ID, "X-API-Key": API_KEY}
 
 
+def test_ingestion_cors_preflight_allows_dashboard_source_credentials() -> None:
+    client, _ = create_client()
+    response = client.options(
+        "/v1/events",
+        headers={
+            "Origin": "http://127.0.0.1:4173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-source-id,x-api-key",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:4173"
+    assert "x-source-id" in response.headers["access-control-allow-headers"].lower()
+    assert "x-api-key" in response.headers["access-control-allow-headers"].lower()
+
+
 def count_records(session: Session, model: type[OutboxEvent] | type[IdempotencyRecord]) -> int:
     return session.scalar(select(func.count()).select_from(model)) or 0
 

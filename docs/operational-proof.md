@@ -2,6 +2,10 @@
 
 This document records planned exercises and the evidence required before claims of production readiness. No cloud result is claimed until a run is completed against an authorized project.
 
+## Cleanup record
+
+On 2026-11-21, project `gen-lang-client-0457232667` was deleted through Google Cloud Resource Manager. The Cloud Run service, Secret Manager secret, state bucket, BigQuery datasets, Pub/Sub topics/subscriptions, storage buckets, Artifact Registry repository, service accounts, and networking resources were removed with the project. Local gcloud account and application-default credentials were revoked, and private `.tfvars`, Terraform plans, temporary smoke files, and source-key data were removed.
+
 ## Recorded dev infrastructure evidence
 
 On 2026-11-21, the GCP dev foundation was applied to project `gen-lang-client-0457232667` in `us-central1`:
@@ -18,6 +22,23 @@ On 2026-11-21, the GCP dev foundation was applied to project `gen-lang-client-04
 - Cloud SQL remains disabled.
 
 This evidence is limited to foundation provisioning and basic service reachability. It does not establish API availability, streaming processing, end-to-end event delivery, disaster recovery, or workload performance.
+
+## Recorded dev Cloud Run evidence
+
+On 2026-11-21, the API image was built, pushed to Artifact Registry, and deployed as Cloud Run service `cloudsentinel-api`:
+
+- Project: `gen-lang-client-0457232667`
+- Region: `us-central1`
+- Revision: `cloudsentinel-api-00001-dcg`
+- Runtime service account: `cs-dev-ingestion@gen-lang-client-0457232667.iam.gserviceaccount.com`
+- Database: `sqlite:////tmp/cloudsentinel.db`
+- Ingress: private; no `allUsers` Cloud Run invoker binding exists
+- Revision status: Ready and ContainerHealthy
+- Image digest: `sha256:a5a3241b242bb6f6268cfad52c5938d595eb8d0737247d3d21f3980ff567616d`
+
+Unauthenticated and account-token smoke requests were denied by private ingress. This is intentional, but it means endpoint readiness could not be retrieved in this run. The SQLite database is ephemeral and not a durable operational database; Cloud SQL remains disabled.
+
+The dev API was also exposed through an authenticated local Cloud Run proxy and accepted a payment event through `POST /v1/events`. The first submission returned `duplicate: false`; an identical retry returned `duplicate: true`. Readiness returned `{"status":"ready"}` through the proxy. This proves private authenticated access and API idempotency behavior, but not Pub/Sub publication or end-to-end Dataflow processing.
 
 ## CI gates
 

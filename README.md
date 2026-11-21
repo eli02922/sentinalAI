@@ -4,7 +4,7 @@ CloudSentinel AI is a portfolio platform for event ingestion, streaming data qua
 
 ## Project Status
 
-Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. Phase 6 has local incident, structured-investigation, and approval-gated recovery APIs with operator roles, bounded allowlisted actions, redacted evidence, and audit records. Phase 7 adds backend operations views and a local responsive dashboard. Phase 8 adds CI gates, an immutable Cloud Run deployment template, bounded load tooling, and operational/DR evidence templates. The GCP dev foundation is now applied to project `gen-lang-client-0457232667`; Cloud Run, Dataflow, Cloud SQL, Vertex AI, and managed recovery remain undeployed until their runtime contracts and identities are supplied. BigQuery remains canonical. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), [Snowflake integration setup](infrastructure/terraform/snowflake/README.md), and [operational proof procedures](docs/operational-proof.md).
+Milestones 1-2 established the architecture and Terraform foundations. Phases 3-4 add the FastAPI ingestion/outbox service and Beam streaming package. Phase 5 adds Dataform Bronze declarations, incremental Silver tables, Gold business aggregates, and environment-scoped assertions. Phase 6 has local incident, structured-investigation, and approval-gated recovery APIs with operator roles, bounded allowlisted actions, redacted evidence, and audit records. Phase 7 adds backend operations views and a local responsive dashboard. Phase 8 adds CI gates, an immutable Cloud Run deployment template, bounded load tooling, and operational/DR evidence templates. The previous GCP dev project and Cloud Run deployment were deleted on 2026-11-21. No live GCP resources remain from this setup. BigQuery remains the intended analytical source of truth. See [the architecture and milestone plan](docs/architecture.md), [GCP Terraform setup](infrastructure/terraform/README.md), [Snowflake integration setup](infrastructure/terraform/snowflake/README.md), and [operational proof procedures](docs/operational-proof.md).
 
 ## Runtime Baseline
 
@@ -79,7 +79,9 @@ npm.cmd start
 npm.cmd test
 ```
 
-Open `http://127.0.0.1:4173`, enter an operator ID and key, then load the operations summary and recent incidents. The dashboard uses the backend `/v1/operations/summary` and `/v1/incidents` contracts and does not persist credentials. Local CORS is restricted to the dashboard's loopback origin.
+Open `http://127.0.0.1:4173`. In **Ingest an event**, enter source ID `payments-gateway-a` and the API key configured in `CLOUDSENTINEL_SOURCE_API_KEYS` (for the local example, `local-dev-secret`), choose an event type, and edit the JSON payload. Click **Submit event**. A success response means authentication, validation, rate limiting, and the database/outbox transaction succeeded. A repeated event returns `duplicate: true`. The dashboard uses the backend `/v1/events` contract and does not persist source credentials. Local CORS is restricted to the dashboard's loopback origin.
+
+The outbox publisher is separate from ingestion. Without a configured publisher and reachable Pub/Sub destination, accepted events remain in the local database outbox; ingestion alone does not run Dataflow or populate BigQuery.
 
 ## BigQuery and Dataform
 

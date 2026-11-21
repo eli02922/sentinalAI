@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatCount, renderOperationsSummary } from "./dashboard.js";
+import { createEventEnvelope, formatCount, renderOperationsSummary } from "./dashboard.js";
 
 test("formats summary counts", () => {
   assert.equal(formatCount(1250), "1,250");
@@ -21,4 +21,25 @@ test("renders dashboard totals", () => {
     ["Recovery requests", 3],
     ["Audit records", 9],
   ]);
+});
+
+test("builds an ingestion envelope with matching source and generated identifiers", () => {
+  let id = 0;
+  const envelope = createEventEnvelope({
+    source: "payments-gateway-a",
+    eventType: "payment.transaction.created",
+    payload: { transaction_id: "txn-1" },
+    now: new Date("2026-11-21T01:00:00.000Z"),
+    createId: () => `id-${++id}`,
+  });
+
+  assert.deepEqual(envelope, {
+    event_id: "id-1",
+    event_type: "payment.transaction.created",
+    schema_version: 1,
+    source: "payments-gateway-a",
+    occurred_at: "2026-11-21T01:00:00.000Z",
+    idempotency_key: "id-2",
+    payload: { transaction_id: "txn-1" },
+  });
 });

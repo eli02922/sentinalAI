@@ -23,6 +23,41 @@
         <button id="load" type="button">Load operations</button>
       </section>
 
+      <section class="ingestion panel" aria-labelledby="ingestion-title">
+        <div>
+          <p class="eyebrow">Event pipeline</p>
+          <h2 id="ingestion-title">Ingest an event</h2>
+          <p class="hint">A successful response means the event and outbox record were committed. It does not mean a downstream warehouse has processed it.</p>
+        </div>
+        <form id="ingestion-form">
+          <div class="form-grid">
+            <label>Source ID<input id="source-id" value="payments-gateway-a" required maxlength="64"></label>
+            <label>Source API key<input id="source-key" type="password" required autocomplete="off"></label>
+            <label>Event type<input id="event-type" value="payment.transaction.created" required maxlength="128"></label>
+          </div>
+          <label>Event payload (JSON)
+            <textarea id="event-payload" rows="8" spellcheck="false" required>{
+  "transaction_id": "txn-demo-001",
+  "amount": "19.95",
+  "currency": "USD",
+  "status": "succeeded"
+}</textarea>
+          </label>
+          <div class="submit-row">
+            <button id="submit-event" type="submit">Submit event</button>
+            <span id="ingestion-status" role="status" aria-live="polite">Use your configured source ID and API key.</span>
+          </div>
+        </form>
+        <details>
+          <summary>What happens after submission?</summary>
+          <ol>
+            <li>The API authenticates the source, validates the envelope, and enforces its rate limit.</li>
+            <li>The idempotency record and event outbox row are committed together.</li>
+            <li>The API returns <code>202 Accepted</code>. A separate publisher must deliver the outbox event to Pub/Sub before streaming/warehouse processing can occur.</li>
+          </ol>
+        </details>
+      </section>
+
       <section id="summary-cards" class="cards" aria-label="Operations summary"></section>
       <section>
         <h2>Recent incidents</h2>

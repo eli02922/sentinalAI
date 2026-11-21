@@ -2,6 +2,18 @@ export function formatCount(value) {
   return typeof value === "number" ? value.toLocaleString() : "0";
 }
 
+export function createEventEnvelope({ source, eventType, payload, now = new Date(), createId = () => crypto.randomUUID() }) {
+  return {
+    event_id: createId(),
+    event_type: eventType,
+    schema_version: 1,
+    source,
+    occurred_at: now.toISOString(),
+    idempotency_key: createId(),
+    payload,
+  };
+}
+
 export function renderOperationsSummary(summary) {
   const incidentCount = Object.values(summary.incidents || {}).reduce(
     (total, count) => total + count,
@@ -26,6 +38,8 @@ if (typeof document !== "undefined") {
   const status = document.querySelector("#status");
   const cards = document.querySelector("#summary-cards");
   const incidents = document.querySelector("#incident-list");
+  const ingestionForm = document.querySelector("#ingestion-form");
+  const ingestionStatus = document.querySelector("#ingestion-status");
 
   async function apiRequest(path) {
     const response = await fetch(`${apiUrl.value.replace(/\/$/, "")}${path}`, {
@@ -66,6 +80,59 @@ if (typeof document !== "undefined") {
       status.textContent = `Loaded ${incidentRows.length} incidents`;
     } catch (error) {
       status.textContent = `Unable to load operations data: ${error.message}`;
+    }
+  });
+
+  ingestionForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = document.querySelector("#submit-event");
+    const source = document.querySelector("#source-id").value.trim();
+    const sourceKey = document.querySelector("#source-key").value;
+    const eventType = document.querySelector("#event-type").value.trim();
+    let payload;
+    try {
+      payload = JSON.parse(document.querySelector("#event-payload").value);
+    } catch (error) {
+      ingestionStatus.textContent = `Payload must be valid JSON: ${error.message}`;
+      return;
+    }
+    if (payload === null || Array.isArray(payload) || typeof payload !== "object") {
+      ingestionStatus.textContent = "Payload must be a JSON object.";
+      return;
+    }
+
+    submitButton.disabled = true;
+    ingestionStatus.textContent = "Submitting event...";
+    try {
+      const response = await fetch(`${apiUrl.value.replace(/\/$/, "")}/v1/events`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Source-Id": source,
+          "X-API-Key": sourceKey,
+        },
+        body: JSON.stringify(createEventEnvelope({ source, eventType, payload })),
+      });
+      const responseText = await response.text();
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        result = { detail: responseText || response.statusText };
+      }
+      if (!response.ok) {
+        const detail = Array.isArray(result.detail)
+          ? result.detail.map((issue) => `${issue.loc?.join(".") || "request"}: ${issue.msg}`).join("; ")
+          : result.detail || `${response.status} ${response.statusText}`;
+        throw new Error(detail);
+      }
+      ingestionStatus.textContent = result.duplicate
+        ? `Duplicate retry: ${result.event_id} was already accepted.`
+        : `Accepted: ${result.event_id}. The outbox publisher must deliver it downstream.`;
+    } catch (error) {
+      ingestionStatus.textContent = `Ingestion failed: ${error.message}`;
+    } finally {
+      submitButton.disabled = false;
     }
   });
 }
