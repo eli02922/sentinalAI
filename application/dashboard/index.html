@@ -23,39 +23,32 @@
         <button id="load" type="button">Load operations</button>
       </section>
 
-      <section class="ingestion panel" aria-labelledby="ingestion-title">
-        <div>
-          <p class="eyebrow">Event pipeline</p>
-          <h2 id="ingestion-title">Ingest an event</h2>
-          <p class="hint">A successful response means the event and outbox record were committed. It does not mean a downstream warehouse has processed it.</p>
-        </div>
-        <form id="ingestion-form">
-          <div class="form-grid">
-            <label>Source ID<input id="source-id" value="payments-gateway-a" required maxlength="64"></label>
-            <label>Source API key<input id="source-key" type="password" required autocomplete="off"></label>
-            <label>Event type<input id="event-type" value="payment.transaction.created" required maxlength="128"></label>
+      <section class="panel" aria-labelledby="plan-prompt-title">
+        <p class="eyebrow">Agent-assisted ingestion</p>
+        <h2 id="plan-prompt-title">Plan a Databricks ingestion</h2>
+        <p id="databricks-mode" class="mode-banner" role="status">Checking Databricks mode...</p>
+        <p class="hint">Enter source and destination paths or URIs. Databricks mode sends them to your model-serving endpoint; demo mode uses local inference and makes no external calls. After reviewing a supported plan, select the connection references and approve the job step.</p>
+        <form id="plan-prompt-form">
+          <div class="form-grid path-grid">
+            <label>Source path or URI<input id="plan-source-path" type="text" placeholder="\\server\share\orders.csv, gs://bucket/path/, or https://..." required></label>
+            <label>Destination path or URI<input id="plan-destination-path" type="text" placeholder="Azure Blob, BigQuery table, local path, or another destination" required></label>
           </div>
-          <label>Event payload (JSON)
-            <textarea id="event-payload" rows="8" spellcheck="false" required>{
-  "transaction_id": "txn-demo-001",
-  "amount": "19.95",
-  "currency": "USD",
-  "status": "succeeded"
-}</textarea>
+          <label>Context or requirements (optional)
+            <textarea id="plan-requirements" rows="3" placeholder="Format, schema, schedule, transformations, dedupe key, or constraints. Do not include passwords or tokens."></textarea>
+          </label>
+          <label class="consent-label">
+            <input id="databricks-consent" type="checkbox" required>
+            I agree to send these paths and requirements to my configured Databricks workspace.
           </label>
           <div class="submit-row">
-            <button id="submit-event" type="submit">Submit event</button>
-            <span id="ingestion-status" role="status" aria-live="polite">Use your configured source ID and API key.</span>
+            <button id="generate-plan" type="submit">Generate plan with Databricks</button>
+            <span id="plan-prompt-status" role="status" aria-live="polite"></span>
           </div>
+          <label id="generated-prompt-label" class="generated-prompt" hidden>Proposed ingestion plan
+            <textarea id="generated-prompt" rows="18" readonly></textarea>
+          </label>
+          <button id="review-connector-access" type="button" hidden>Review connections and start job</button>
         </form>
-        <details>
-          <summary>What happens after submission?</summary>
-          <ol>
-            <li>The API authenticates the source, validates the envelope, and enforces its rate limit.</li>
-            <li>The idempotency record and event outbox row are committed together.</li>
-            <li>The API returns <code>202 Accepted</code>. A separate publisher must deliver the outbox event to Pub/Sub before streaming/warehouse processing can occur.</li>
-          </ol>
-        </details>
       </section>
 
       <section id="summary-cards" class="cards" aria-label="Operations summary"></section>
@@ -64,6 +57,21 @@
         <div id="incident-list" class="incident-list"></div>
       </section>
     </main>
+    <dialog id="connector-dialog" aria-labelledby="connector-dialog-title">
+      <form id="connector-access-form">
+        <h2 id="connector-dialog-title">Configure federated connector access</h2>
+        <p id="connector-dialog-hint" class="hint">No passwords or tokens are collected here. Select existing Unity Catalog connection or external-location names. The Databricks job uses its configured federated identity. Paths and connection names are included in Databricks run parameters and may appear in run history; the job must enforce that each path is covered by the selected Unity Catalog access.</p>
+        <div id="connector-access-fields"></div>
+        <label class="consent-label">
+          <input id="approve-databricks-run" type="checkbox" required>
+          I reviewed the plan and approve submitting it to the configured Databricks job.
+        </label>
+        <div class="submit-row">
+          <button id="start-databricks-job" type="submit">Start Databricks job</button>
+          <button id="cancel-connector-dialog" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/dashboard.js"></script>
   </body>
 </html>

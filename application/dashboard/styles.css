@@ -30,11 +30,20 @@ button:disabled { opacity: .6; cursor: wait; }
 .panel { background: white; border: 1px solid #dfe5ef; border-radius: 12px; padding: 20px; margin: 24px 0; }
 .panel h2 { margin-bottom: 8px; }
 .hint { color: #667085; max-width: 760px; }
+.mode-banner { display: inline-block; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 800; }
+.mode-banner.mock { background: #fff0d8; color: #8a4b08; }
+.mode-banner.databricks { background: #e9f8ef; color: #067647; }
+.mode-banner.unconfigured { background: #fee4e2; color: #b42318; }
 .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
 .submit-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
-#ingestion-status { color: #475467; }
-details { margin-top: 18px; color: #475467; }
-details ol { padding-left: 22px; line-height: 1.6; }
+.generated-prompt { margin-top: 16px; }
+.secondary-button { background: #e9efff; color: #3157a4; margin-top: 10px; }
+dialog { width: min(680px, calc(100% - 32px)); max-height: 85vh; overflow: auto; border: 1px solid #dfe5ef; border-radius: 12px; padding: 24px; color: inherit; }
+dialog::backdrop { background: rgb(23 32 51 / 55%); }
+.connector-access-item { border: 1px solid #dfe5ef; border-radius: 8px; padding: 14px; margin: 12px 0; }
+.connector-access-item h3 { margin: 0 0 10px; }
+.consent-label { display: flex; grid-template-columns: auto 1fr; align-items: start; gap: 10px; margin-top: 12px; }
+.consent-label input { min-height: auto; margin: 2px 0 0; }
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
 .card, .incident { background: white; border: 1px solid #dfe5ef; border-radius: 12px; }
 .card { display: grid; gap: 8px; padding: 18px; }
