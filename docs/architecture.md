@@ -193,7 +193,7 @@ Modules must expose only necessary outputs and avoid embedding secret values in 
 | 5. BigQuery/Dataform | Bronze declaration, typed Silver, Gold aggregates, incremental assertions | Implemented; 13 actions compile for dev and staging. BigQuery assertions, runtime queries, and bounded backfill remain |
 | 6. Investigation/recovery | Vertex AI structured investigation and approval-gated Workflows | Local incident/investigation/recovery API, role checks, evidence redaction, bounded allowlist, and approval audit are implemented. Vertex AI and Workflow adapters, managed execution, and replay verification remain |
 | 7. Dashboard/security/monitoring | Backend-backed operational views, roles, SLOs, alerting | Frontend tests, API integration, responsive browser verification, alert exercise |
-| 8. CI/CD and operational proof | WIF pipelines, load/failure tests, DR/cost docs, demo | CI gates, recorded load/failure/restore results, reproducible demonstration |
+| 8. CI/CD and operational proof | WIF pipelines, load/failure tests, DR/cost docs, demo | CI gates and a deployment template, bounded load tooling, operational/DR evidence templates, and reproducible demo instructions are implemented. Live load/failure/restore evidence remains |
 
 Initial implementation backlog, in dependency order:
 
